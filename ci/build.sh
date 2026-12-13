@@ -21,8 +21,21 @@ make O=out merge_msm8937_64_defconfig
 
 CMDLINE="$(tr -d '\n' < "$CMDLINE_FILE")"
 echo ">>> baking cmdline (${#CMDLINE} chars)"
-./scripts/config --file out/.config --set-str CONFIG_CMDLINE "$CMDLINE"
-./scripts/config --file out/.config --enable CONFIG_CMDLINE_FORCE
+# NOTE: scripts/config uses sed with '/', which breaks on cmdline containing
+# slashes (e.g. androidboot.localproppath=hw/ru). Edit .config with Python.
+CMDLINE="$CMDLINE" python3 - <<'PY'
+import os, re
+p = "out/.config"
+s = open(p).read()
+cmd = os.environ["CMDLINE"].replace("\\", "\\\\").replace('"', '\\"')
+s, n = re.subn(r'^CONFIG_CMDLINE=.*$', lambda m: 'CONFIG_CMDLINE="%s"' % cmd, s, flags=re.M)
+if n == 0:
+    s += '\nCONFIG_CMDLINE="%s"\n' % cmd
+s = re.sub(r'^# CONFIG_CMDLINE_FORCE is not set$', 'CONFIG_CMDLINE_FORCE=y', s, flags=re.M)
+if not re.search(r'^CONFIG_CMDLINE_FORCE=y$', s, flags=re.M):
+    s += '\nCONFIG_CMDLINE_FORCE=y\n'
+open(p, "w").write(s)
+PY
 
 echo ">>> olddefconfig"
 make O=out olddefconfig
