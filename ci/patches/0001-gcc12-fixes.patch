@@ -1,0 +1,528 @@
+diff --git a/Makefile b/Makefile
+index 346eb82b..cdcf9510 100755
+--- a/Makefile
++++ b/Makefile
+@@ -706,14 +706,20 @@ ifdef CONFIG_KCOV
+   endif
+ endif
+ 
+-KBUILD_CFLAGS += -fplugin=$(srctree)/../aarch64-linux-android-4.9/libexec/gcc/aarch64-linux-android/4.9.x/cfi.so -fplugin-arg-cfi-logfault
++# Huawei CFI is implemented as a GCC 4.9 plugin (cfi.so). We build with a
++# modern GCC, so the plugin is unavailable and must stay disabled.
++# (enable only if CONFIG_HUAWEI_CFI and the matching plugin are present)
++CFI_PLUGIN := $(srctree)/../aarch64-linux-android-4.9/libexec/gcc/aarch64-linux-android/4.9.x/cfi.so
++ifneq ($(wildcard $(CFI_PLUGIN)),)
+ ifdef CONFIG_HUAWEI_CFI
+-KBUILD_CFLAGS += -fplugin=$(srctree)/../aarch64-linux-android-4.9/libexec/gcc/aarch64-linux-android/4.9.x/cfi.so -fplugin-arg-cfi-abortfn=__cfi_report
++KBUILD_CFLAGS += -fplugin=$(CFI_PLUGIN) -fplugin-arg-cfi-logfault
++KBUILD_CFLAGS += -fplugin-arg-cfi-abortfn=__cfi_report
+ KBUILD_CFLAGS += -fplugin-arg-cfi-tagvalue=$(CONFIG_HUAWEI_CFI_TAG)
+ ifeq ($(CONFIG_HUAWEI_CFI_DEBUG),y)
+ KBUILD_CFLAGS += -DHW_SAVE_CFI_LOG
+ endif
+ endif
++endif
+ 
+ ifeq ($(COMPILER),clang)
+ KBUILD_CPPFLAGS += $(call cc-option,-Qunused-arguments,)
+diff --git a/arch/arm64/mm/proc.S b/arch/arm64/mm/proc.S
+index d579089a..0f5135e4 100644
+--- a/arch/arm64/mm/proc.S
++++ b/arch/arm64/mm/proc.S
+@@ -134,7 +134,7 @@ ENTRY(cpu_do_switch_mm)
+ 	ret
+ ENDPROC(cpu_do_switch_mm)
+ 
+-	.section ".text.init", #alloc, #execinstr
++	.section ".text.init", "ax"
+ 
+ /*
+  *	__cpu_setup
+@@ -203,7 +203,7 @@ ENDPROC(__cpu_setup)
+ 	 * 0011 0... 1101 ..0. ..0. 10.. .... .... < hardware reserved
+ 	 * .... .1.. .... 01.1 11.1 ..01 0001 1101 < software settings
+ 	 */
+-	.type	crval, #object
++	.type	crval, %object
+ crval:
+ 
+ #ifdef CONFIG_ARM64_ICACHE_DISABLE
+diff --git a/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c b/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c
+index 14c6eadf..bd11fd66 100644
+--- a/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c
++++ b/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c
+@@ -458,265 +458,204 @@ static int tableNoOfFieldArray[TABLE_BUILTIN_MAX] =
+ _NV_TEMPLATE_TABLE NvTablesBuiltIn[/*TABLES_MAX*/][TABLE_ENTRIES_MAX] = {
+    { // TABLE_sHalNv
+       {"jz",_TABLE_IDX(TABLE_sNvFields),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.fields) - (char *)&nvDefaults),"fields"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults) *)0)->fields)))),"fields"},
+       {"jm",_TABLE_IDX(TABLE_tRateGroupPwr),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_SUBBANDS))),0,0,
+-         ((char *)&(nvDefaults.tables.pwrOptimum[0]) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->pwrOptimum[0])))),
+          "pwrOptimum"},
+       {"dx",_TABLE_IDX(TABLE_sRegulatoryChannel),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0].channels[0]) -
+-          (char *)&nvDefaults.tables.regDomains[0]),"channels"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.regDomains[0]) *)0)->channels[0])))),"channels"},
+       {"jn",_TABLE_IDX(TABLE_sRegulatoryDomains),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_REG_DOMAINS))),0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0]) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->regDomains[0])))),
+          "regDomains"},
+       {"jo",_TABLE_IDX(TABLE_sDefaultCountry),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.defaultCountryTable) -
+-          (char *)&nvDefaults.tables),"defaultCountryTable"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->defaultCountryTable)))),"defaultCountryTable"},
+       {"jp",_TABLE_IDX(TABLE_tTpcPowerTable),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.plutCharacterized[0]) -
+-          (char *)&nvDefaults.tables),"plutCharacterized"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->plutCharacterized[0])))),"plutCharacterized"},
+       {"jr",_TABLE_IDX(TABLE_tRateGroupPwrVR),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_SUBBANDS))),0,0,
+-         ((char *)&(nvDefaults.tables.pwrOptimum_virtualRate[0]) -
+-          (char *)&nvDefaults.tables),"pwrOptimum_virtualRate"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->pwrOptimum_virtualRate[0])))),"pwrOptimum_virtualRate"},
+       {"js",_TABLE_IDX(TABLE_sFwConfig),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->fwConfig)))),
+          "fwConfig"},
+       {"jt",_TABLE_IDX(TABLE_sRssiChannelOffsets),(_ADD_SIZE1(2)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|(FIELD_SIZE_VALUE_BITS(2))),
+-         0,0,((char *)&(nvDefaults.tables.rssiChanOffsets[0]) -
+-          (char *)&nvDefaults.tables),"rssiChanOffsets"},
++         0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->rssiChanOffsets[0])))),"rssiChanOffsets"},
+       {"er",_TABLE_IDX(TABLE_sCalData),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData) -
+-          (char *)&nvDefaults.tables.hwCalValues),"calData"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues) *)0)->calData)))),"calData"},
+       {"ju",_TABLE_IDX(TABLE_sHwCalValues),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->hwCalValues)))),
+          "hwCalValues"},
+       {"jx",_TABLE_IDX(TABLE_sOfdmCmdPwrOffset),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.ofdmCmdPwrOffset) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->ofdmCmdPwrOffset)))),
+          "ofdmCmdPwrOffset"},
+       {"jy",_TABLE_IDX(TABLE_sTxBbFilterMode),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.txbbFilterMode) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->txbbFilterMode)))),
+          "txbbFilterMode"},
+       {"j0",_TABLE_IDX(TABLE_sNvTables),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables) - (char *)&nvDefaults),"tables"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults) *)0)->tables)))),"tables"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sHalNv
+ 
+    { // TABLE_sNvFields
+-      {"ap",_ID_U16,SINGULAR,0,0,0,((char *)&(nvDefaults.fields.productId) -
+-          (char *)&nvDefaults.fields),"productId"},
+-      {"aq",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.fields.productBands) -
+-          (char *)&nvDefaults.fields),"productBands"},
+-      {"ar",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.fields.wlanNvRevId) -
+-          (char *)&nvDefaults.fields),"wlanNvRevId"},
+-      {"as",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.fields.numOfTxChains) -
+-          (char *)&nvDefaults.fields),"numOfTxChains"},
+-      {"at",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.fields.numOfRxChains) -
+-          (char *)&nvDefaults.fields),"numOfRxChains"},
++      {"ap",_ID_U16,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->productId)))),"productId"},
++      {"aq",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->productBands)))),"productBands"},
++      {"ar",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->wlanNvRevId)))),"wlanNvRevId"},
++      {"as",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->numOfTxChains)))),"numOfTxChains"},
++      {"at",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->numOfRxChains)))),"numOfRxChains"},
+       {"au",_ID_U8,(_ADD_SIZE1(NV_FIELD_MAC_ADDR_SIZE)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(NV_FIELD_MAC_ADDR_SIZE))),0,0,
+-         ((char *)&(nvDefaults.fields.macAddr[0]) - (char *)&nvDefaults.fields),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->macAddr[0])))),
+          "macAddr"},
+       {"av",_ID_U8,(_ADD_SIZE1(NV_FIELD_MAC_ADDR_SIZE)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(NV_FIELD_MAC_ADDR_SIZE))),0,0,
+-         ((char *)&(nvDefaults.fields.macAddr2[0]) - (char *)&nvDefaults.fields),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->macAddr2[0])))),
+          "macAddr2"},
+       {"aw",_ID_U8,(_ADD_SIZE1(NV_FIELD_MAC_ADDR_SIZE)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(NV_FIELD_MAC_ADDR_SIZE))),0,0,
+-         ((char *)&(nvDefaults.fields.macAddr3[0]) - (char *)&nvDefaults.fields),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->macAddr3[0])))),
+          "macAddr3"},
+       {"ax",_ID_U8,(_ADD_SIZE1(NV_FIELD_MAC_ADDR_SIZE)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(NV_FIELD_MAC_ADDR_SIZE))),0,0,
+-         ((char *)&(nvDefaults.fields.macAddr4[0]) - (char *)&nvDefaults.fields),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->macAddr4[0])))),
+          "macAddr4"},
+       {"ay",_ID_U8,(_ADD_SIZE1(NV_FIELD_MFG_SN_SIZE)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(NV_FIELD_MFG_SN_SIZE))),0,0,
+-         ((char *)&(nvDefaults.fields.mfgSN[0]) - (char *)&nvDefaults.fields),"mfgSN"}
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->mfgSN[0])))),"mfgSN"}
+          ,
+-      {"az",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.fields.couplerType) -
+-          (char *)&nvDefaults.fields),"couplerType"},
+-      {"a0",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.fields.nvVersion) -
+-          (char *)&nvDefaults.fields),"nvVersion"},
++      {"az",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->couplerType)))),"couplerType"},
++      {"a0",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.fields) *)0)->nvVersion)))),"nvVersion"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sNvFields
+ 
+    { // TABLE_sRegulatoryChannel
+       {"dv",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0].channels[0].enabled) -
+-          (char *)&nvDefaults.tables.regDomains[0].channels[0]),"enabled"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.regDomains[0].channels[0]) *)0)->enabled)))),"enabled"},
+       {"dw",_ID_S8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0].channels[0].pwrLimit) -
+-          (char *)&nvDefaults.tables.regDomains[0].channels[0]),"pwrLimit"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.regDomains[0].channels[0]) *)0)->pwrLimit)))),"pwrLimit"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sRegulatoryChannel
+ 
+    { // TABLE_sRssiChannelOffsets
+       {"d1",_ID_S16,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.rssiChanOffsets[0].bRssiOffset[0]) -
+-          (char *)&nvDefaults.tables.rssiChanOffsets[0]),"bRssiOffset"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.rssiChanOffsets[0]) *)0)->bRssiOffset[0])))),"bRssiOffset"},
+       {"d2",_ID_S16,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.rssiChanOffsets[0].gnRssiOffset[0]) -
+-          (char *)&nvDefaults.tables.rssiChanOffsets[0]),"gnRssiOffset"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.rssiChanOffsets[0]) *)0)->gnRssiOffset[0])))),"gnRssiOffset"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sRssiChannelOffsets
+ 
+    { // TABLE_sCalData
+       {"ea",_ID_U16,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.psSlpTimeOvrHd2G) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"psSlpTimeOvrHd2G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->psSlpTimeOvrHd2G)))),"psSlpTimeOvrHd2G"},
+       {"eb",_ID_U16,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.psSlpTimeOvrHd5G) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"psSlpTimeOvrHd5G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->psSlpTimeOvrHd5G)))),"psSlpTimeOvrHd5G"},
+       {"ec",_ID_U16,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.psSlpTimeOvrHdxLNA5G) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"psSlpTimeOvrHdxLNA5G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->psSlpTimeOvrHdxLNA5G)))),"psSlpTimeOvrHdxLNA5G"},
+       {"ed",_ID_U8,SINGULAR,0,0,0,
+-         (((char *)&(nvDefaults.tables.hwCalValues.calData.psSlpTimeOvrHdxLNA5G) +
+-          sizeof(uint16)) - (char *)&nvDefaults.tables.hwCalValues.calData),
++         ((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->psSlpTimeOvrHdxLNA5G) + sizeof(uint16))),
+          "nv_TxBBFSel9MHz"},
+       {"ee",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam2) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam2"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam2)))),"hwParam2"},
+       {"ef",_ID_U16,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.custom_tcxo_reg8) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"custom_tcxo_reg8"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->custom_tcxo_reg8)))),"custom_tcxo_reg8"},
+       {"eg",_ID_U16,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.custom_tcxo_reg9) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"custom_tcxo_reg9"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->custom_tcxo_reg9)))),"custom_tcxo_reg9"},
+       {"eh",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam3) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam3"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam3)))),"hwParam3"},
+       {"ei",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam4) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam4"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam4)))),"hwParam4"},
+       {"ej",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam5) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam5"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam5)))),"hwParam5"},
+       {"ek",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam6) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam6"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam6)))),"hwParam6"},
+       {"el",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam7) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam7"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam7)))),"hwParam7"},
+       {"em",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam8) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam8"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam8)))),"hwParam8"},
+       {"en",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam9) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam9"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam9)))),"hwParam9"},
+       {"eo",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam10) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam10"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam10)))),"hwParam10"},
+       {"ep",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData.hwParam11) -
+-          (char *)&nvDefaults.tables.hwCalValues.calData),"hwParam11"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues.calData) *)0)->hwParam11)))),"hwParam11"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sCalData
+ 
+    { // TABLE_sTxBbFilterMode
+       {"es",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.txbbFilterMode.txFirFilterMode) -
+-          (char *)&nvDefaults.tables.txbbFilterMode),"txFirFilterMode"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.txbbFilterMode) *)0)->txFirFilterMode)))),"txFirFilterMode"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sTxBbFilterMode
+ 
+    { // TABLE_sOfdmCmdPwrOffset
+       {"et",_ID_S16,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.ofdmCmdPwrOffset.ofdmPwrOffset) -
+-          (char *)&nvDefaults.tables.ofdmCmdPwrOffset),"ofdmPwrOffset"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.ofdmCmdPwrOffset) *)0)->ofdmPwrOffset)))),"ofdmPwrOffset"},
+       {"eu",_ID_S16,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.ofdmCmdPwrOffset.rsvd) -
+-          (char *)&nvDefaults.tables.ofdmCmdPwrOffset),"rsvd"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.ofdmCmdPwrOffset) *)0)->rsvd)))),"rsvd"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sOfdmCmdPwrOffset
+ 
+    { // TABLE_sDefaultCountry
+       {"if",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.defaultCountryTable.regDomain) -
+-          (char *)&nvDefaults.tables.defaultCountryTable),"regDomain"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.defaultCountryTable) *)0)->regDomain)))),"regDomain"},
+       {"ig",_ID_U8,(_ADD_SIZE1(NV_FIELD_COUNTRY_CODE_SIZE)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(NV_FIELD_COUNTRY_CODE_SIZE))),0,0,
+-         ((char *)&(nvDefaults.tables.defaultCountryTable.countryCode[0]) -
+-          (char *)&nvDefaults.tables.defaultCountryTable),"countryCode"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.defaultCountryTable) *)0)->countryCode[0])))),"countryCode"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sDefaultCountry
+ 
+    { // TABLE_sFwConfig
+-      {"ih",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.skuID) -
+-          (char *)&nvDefaults.tables.fwConfig),"skuID"},
+-      {"ii",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.tpcMode2G)
+-          - (char *)&nvDefaults.tables.fwConfig),"tpcMode2G"},
+-      {"ij",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.tpcMode5G)
+-          - (char *)&nvDefaults.tables.fwConfig),"tpcMode5G"},
++      {"ih",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->skuID)))),"skuID"},
++      {"ii",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->tpcMode2G)))),"tpcMode2G"},
++      {"ij",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->tpcMode5G)))),"tpcMode5G"},
+       {"ik",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.configItem1) -
+-          (char *)&nvDefaults.tables.fwConfig),"configItem1"},
+-      {"il",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xPA2G) -
+-          (char *)&nvDefaults.tables.fwConfig),"xPA2G"},
+-      {"im",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xPA5G) -
+-          (char *)&nvDefaults.tables.fwConfig),"xPA5G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->configItem1)))),"configItem1"},
++      {"il",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xPA2G)))),"xPA2G"},
++      {"im",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xPA5G)))),"xPA5G"},
+       {"in",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.extPaCtrl0Polarity) -
+-          (char *)&nvDefaults.tables.fwConfig),"extPaCtrl0Polarity"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->extPaCtrl0Polarity)))),"extPaCtrl0Polarity"},
+       {"io",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.extPaCtrl1Polarity) -
+-          (char *)&nvDefaults.tables.fwConfig),"extPaCtrl1Polarity"},
+-      {"ip",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xLNA2G) -
+-          (char *)&nvDefaults.tables.fwConfig),"xLNA2G"},
+-      {"iq",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xLNA5G) -
+-          (char *)&nvDefaults.tables.fwConfig),"xLNA5G"},
+-      {"ir",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xCoupler2G)
+-          - (char *)&nvDefaults.tables.fwConfig),"xCoupler2G"},
+-      {"is",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xCoupler5G)
+-          - (char *)&nvDefaults.tables.fwConfig),"xCoupler5G"},
+-      {"it",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xPdet2G) -
+-          (char *)&nvDefaults.tables.fwConfig),"xPdet2G"},
+-      {"iu",_ID_U8,SINGULAR,0,0,0,((char *)&(nvDefaults.tables.fwConfig.xPdet5G) -
+-          (char *)&nvDefaults.tables.fwConfig),"xPdet5G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->extPaCtrl1Polarity)))),"extPaCtrl1Polarity"},
++      {"ip",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xLNA2G)))),"xLNA2G"},
++      {"iq",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xLNA5G)))),"xLNA5G"},
++      {"ir",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xCoupler2G)))),"xCoupler2G"},
++      {"is",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xCoupler5G)))),"xCoupler5G"},
++      {"it",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xPdet2G)))),"xPdet2G"},
++      {"iu",_ID_U8,SINGULAR,0,0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->xPdet5G)))),"xPdet5G"},
+       {"iv",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.enableDPD2G) -
+-          (char *)&nvDefaults.tables.fwConfig),"enableDPD2G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->enableDPD2G)))),"enableDPD2G"},
+       {"iw",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.enableDPD5G) -
+-          (char *)&nvDefaults.tables.fwConfig),"enableDPD5G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->enableDPD5G)))),"enableDPD5G"},
+       {"ix",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.pdadcSelect2G) -
+-          (char *)&nvDefaults.tables.fwConfig),"pdadcSelect2G"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->pdadcSelect2G)))),"pdadcSelect2G"},
+       {"iy",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.pdadcSelect5GLow) -
+-          (char *)&nvDefaults.tables.fwConfig),"pdadcSelect5GLow"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->pdadcSelect5GLow)))),"pdadcSelect5GLow"},
+       {"iz",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.pdadcSelect5GMid) -
+-          (char *)&nvDefaults.tables.fwConfig),"pdadcSelect5GMid"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->pdadcSelect5GMid)))),"pdadcSelect5GMid"},
+       {"i0",_ID_U8,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.pdadcSelect5GHigh) -
+-          (char *)&nvDefaults.tables.fwConfig),"pdadcSelect5GHigh"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->pdadcSelect5GHigh)))),"pdadcSelect5GHigh"},
+       {"i1",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.configItem2) -
+-          (char *)&nvDefaults.tables.fwConfig),"configItem2"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->configItem2)))),"configItem2"},
+       {"i2",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.configItem3) -
+-          (char *)&nvDefaults.tables.fwConfig),"configItem3"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->configItem3)))),"configItem3"},
+       {"i3",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig.configItem4) -
+-          (char *)&nvDefaults.tables.fwConfig),"configItem4"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.fwConfig) *)0)->configItem4)))),"configItem4"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sFwConfig
+ 
+@@ -726,16 +665,14 @@ _NV_TEMPLATE_TABLE NvTablesBuiltIn[/*TABLES_MAX*/][TABLE_ENTRIES_MAX] = {
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_PHY_MAX_TX_CHAINS))),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(TPC_MEM_POWER_LUT_DEPTH))),0,
+-         ((char *)&(nvDefaults.tables.plutCharacterized[0]) -
+-          (char *)&nvDefaults.tables.plutCharacterized[0]),"tTpcPowerTable"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.plutCharacterized[0]) *)0))))),"tTpcPowerTable"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_tTpcPowerTable
+ 
+    { // TABLE_tRateGroupPwr
+       {"kb",_ID_U32,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_HAL_PHY_RATES))),0,0,
+-         ((char *)&(nvDefaults.tables.pwrOptimum[0]) -
+-          (char *)&nvDefaults.tables.pwrOptimum[0]),"tRateGroupPwr"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.pwrOptimum[0]) *)0))))),"tRateGroupPwr"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_tRateGroupPwr
+ 
+@@ -743,8 +680,7 @@ _NV_TEMPLATE_TABLE NvTablesBuiltIn[/*TABLES_MAX*/][TABLE_ENTRIES_MAX] = {
+       {"kd",_ID_U32,(_ADD_SIZE1(NUM_RF_VR_RATE)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|
+          (FIELD_SIZE_VALUE_BITS(NUM_RF_VR_RATE))),0,0,
+-         ((char *)&(nvDefaults.tables.pwrOptimum_virtualRate[0]) -
+-          (char *)&nvDefaults.tables.pwrOptimum_virtualRate[0]),"tRateGroupPwrVR"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.pwrOptimum_virtualRate[0]) *)0))))),"tRateGroupPwrVR"},
+ 
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_tRateGroupPwrVR
+@@ -753,30 +689,24 @@ _NV_TEMPLATE_TABLE NvTablesBuiltIn[/*TABLES_MAX*/][TABLE_ENTRIES_MAX] = {
+       {"dx",_TABLE_IDX(TABLE_sRegulatoryChannel),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0].channels[0]) -
+-          (char *)&nvDefaults.tables.regDomains[0]),"channels"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.regDomains[0]) *)0)->channels[0])))),"channels"},
+       {"dy",_ID_U32,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_SUBBANDS))),0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0].antennaGain[0]) -
+-          (char *)&nvDefaults.tables.regDomains[0]),"antennaGain"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.regDomains[0]) *)0)->antennaGain[0])))),"antennaGain"},
+       {"dz",_ID_U32,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_2_4GHZ_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0].bRatePowerOffset[0]) -
+-          (char *)&nvDefaults.tables.regDomains[0]),"bRatePowerOffset"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.regDomains[0]) *)0)->bRatePowerOffset[0])))),"bRatePowerOffset"},
+       {"d0",_ID_U32,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0].gnRatePowerOffset[0]) -
+-          (char *)&nvDefaults.tables.regDomains[0]),"gnRatePowerOffset"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.regDomains[0]) *)0)->gnRatePowerOffset[0])))),"gnRatePowerOffset"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sRegulatoryDomains
+ 
+    { // TABLE_sHwCalValues
+       {"eq",_ID_U32,SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.validBmap) -
+-          (char *)&nvDefaults.tables.hwCalValues),"validBmap"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues) *)0)->validBmap)))),"validBmap"},
+       {"er",_TABLE_IDX(TABLE_sCalData),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues.calData) -
+-          (char *)&nvDefaults.tables.hwCalValues),"calData"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.hwCalValues) *)0)->calData)))),"calData"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sHwCalValues
+ 
+@@ -784,55 +714,48 @@ _NV_TEMPLATE_TABLE NvTablesBuiltIn[/*TABLES_MAX*/][TABLE_ENTRIES_MAX] = {
+       {"jm",_TABLE_IDX(TABLE_tRateGroupPwr),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_SUBBANDS))),0,0,
+-         ((char *)&(nvDefaults.tables.pwrOptimum[0]) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->pwrOptimum[0])))),
+          "pwrOptimum"},
+       {"jn",_TABLE_IDX(TABLE_sRegulatoryDomains),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_REG_DOMAINS))),0,0,
+-         ((char *)&(nvDefaults.tables.regDomains[0]) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->regDomains[0])))),
+          "regDomains"},
+       {"jo",_TABLE_IDX(TABLE_sDefaultCountry),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.defaultCountryTable) -
+-          (char *)&nvDefaults.tables),"defaultCountryTable"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->defaultCountryTable)))),"defaultCountryTable"},
+       {"jp",_TABLE_IDX(TABLE_tTpcPowerTable),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.plutCharacterized[0]) -
+-          (char *)&nvDefaults.tables),"plutCharacterized"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->plutCharacterized[0])))),"plutCharacterized"},
+       {"jq",_ID_S16,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.plutPdadcOffset[0]) -
+-          (char *)&nvDefaults.tables),"plutPdadcOffset"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->plutPdadcOffset[0])))),"plutPdadcOffset"},
+       {"jr",_TABLE_IDX(TABLE_tRateGroupPwrVR),(ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_SUBBANDS))),0,0,
+-         ((char *)&(nvDefaults.tables.pwrOptimum_virtualRate[0]) -
+-          (char *)&nvDefaults.tables),"pwrOptimum_virtualRate"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->pwrOptimum_virtualRate[0])))),"pwrOptimum_virtualRate"},
+       {"js",_TABLE_IDX(TABLE_sFwConfig),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.fwConfig) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->fwConfig)))),
+          "fwConfig"},
+       {"jt",_TABLE_IDX(TABLE_sRssiChannelOffsets),(_ADD_SIZE1(2)|ARRAY_1),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_INT))|(FIELD_SIZE_VALUE_BITS(2))),
+-         0,0,((char *)&(nvDefaults.tables.rssiChanOffsets[0]) -
+-          (char *)&nvDefaults.tables),"rssiChanOffsets"},
++         0,0,(((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->rssiChanOffsets[0])))),"rssiChanOffsets"},
+       {"ju",_TABLE_IDX(TABLE_sHwCalValues),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.hwCalValues) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->hwCalValues)))),
+          "hwCalValues"},
+       {"jv",_ID_S16,(ARRAY_1),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,0,
+-         ((char *)&(nvDefaults.tables.antennaPathLoss[0]) -
+-          (char *)&nvDefaults.tables),"antennaPathLoss"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->antennaPathLoss[0])))),"antennaPathLoss"},
+       {"jw",_ID_S16,(ARRAY_2),((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_802_11_MODES))),
+          ((FIELD_SIZE_TYPE_BIT(FIELD_SIZE_IDX_ENUM))|
+          (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_RF_CHANNELS))),0,
+-         ((char *)&(nvDefaults.tables.pktTypePwrLimits[0][0]) -
+-          (char *)&nvDefaults.tables),"pktTypePwrLimits"},
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->pktTypePwrLimits[0][0])))),"pktTypePwrLimits"},
+       {"jx",_TABLE_IDX(TABLE_sOfdmCmdPwrOffset),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.ofdmCmdPwrOffset) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->ofdmCmdPwrOffset)))),
+          "ofdmCmdPwrOffset"},
+       {"jy",_TABLE_IDX(TABLE_sTxBbFilterMode),SINGULAR,0,0,0,
+-         ((char *)&(nvDefaults.tables.txbbFilterMode) - (char *)&nvDefaults.tables),
++         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables) *)0)->txbbFilterMode)))),
+          "txbbFilterMode"},
+       {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
+    }, // TABLE_sNvTables

@@ -1,0 +1,47 @@
+name: build-kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ci-build ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout helper repo (patches + script)
+        uses: actions/checkout@v4
+
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: algphello/kernel_huawei_msm8937
+          ref: 0efcbca1
+          path: kernel
+          fetch-depth: 1
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libssl-dev libncurses-dev \
+            python3 cpio lz4 ccache gcc-aarch64-linux-gnu \
+            gcc-12-aarch64-linux-gnu
+
+      - name: Apply fixes
+        run: |
+          cd kernel
+          git apply --verbose ../ci/patches/0001-gcc12-fixes.patch
+
+      - name: Build
+        run: |
+          chmod +x ci/build.sh
+          ./ci/build.sh "$PWD/kernel"
+
+      - name: Upload kernel image
+        uses: actions/upload-artifact@v4
+        with:
+          name: Image.gz-dtb
+          path: kernel/out/arch/arm64/boot/Image.gz-dtb
+          if-no-files-found: error
