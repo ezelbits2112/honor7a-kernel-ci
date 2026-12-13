@@ -48,7 +48,7 @@ index d579089a..0f5135e4 100644
  
  #ifdef CONFIG_ARM64_ICACHE_DISABLE
 diff --git a/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c b/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c
-index 14c6eadf..bd11fd66 100644
+index 14c6eadf..835d8ba7 100644
 --- a/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c
 +++ b/vendor/qcom/opensource/wlan/prima/CORE/VOSS/src/wlan_nv_template_builtin.c
 @@ -458,265 +458,204 @@ static int tableNoOfFieldArray[TABLE_BUILTIN_MAX] =
@@ -397,7 +397,7 @@ index 14c6eadf..bd11fd66 100644
           (FIELD_SIZE_VALUE_BITS(TPC_MEM_POWER_LUT_DEPTH))),0,
 -         ((char *)&(nvDefaults.tables.plutCharacterized[0]) -
 -          (char *)&nvDefaults.tables.plutCharacterized[0]),"tTpcPowerTable"},
-+         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.plutCharacterized[0]) *)0))))),"tTpcPowerTable"},
++         0,"tTpcPowerTable"},
        {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
     }, // TABLE_tTpcPowerTable
  
@@ -406,7 +406,7 @@ index 14c6eadf..bd11fd66 100644
           (FIELD_SIZE_VALUE_BITS(INDEX_ENUM_NUM_HAL_PHY_RATES))),0,0,
 -         ((char *)&(nvDefaults.tables.pwrOptimum[0]) -
 -          (char *)&nvDefaults.tables.pwrOptimum[0]),"tRateGroupPwr"},
-+         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.pwrOptimum[0]) *)0))))),"tRateGroupPwr"},
++         0,"tRateGroupPwr"},
        {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
     }, // TABLE_tRateGroupPwr
  
@@ -416,7 +416,7 @@ index 14c6eadf..bd11fd66 100644
           (FIELD_SIZE_VALUE_BITS(NUM_RF_VR_RATE))),0,0,
 -         ((char *)&(nvDefaults.tables.pwrOptimum_virtualRate[0]) -
 -          (char *)&nvDefaults.tables.pwrOptimum_virtualRate[0]),"tRateGroupPwrVR"},
-+         (((tANI_U32)((unsigned long)&(((typeof(nvDefaults.tables.pwrOptimum_virtualRate[0]) *)0))))),"tRateGroupPwrVR"},
++         0,"tRateGroupPwrVR"},
  
        {{nul}, 0, 0, 0, 0, 0, 0,{nul}},
     }, // TABLE_tRateGroupPwrVR
